@@ -2,9 +2,27 @@
 
 Aplikasi manajemen perkara dan monitoring tahapan penyelesaian sengketa untuk studi kasus seleksi Staff IT **LAPS SJK** (Lembaga Alternatif Penyelesaian Sengketa Sektor Jasa Keuangan).
 
-## Ringkasan
+## Kesesuaian studi kasus
 
-CaseFlow mengelola data perkara, memvalidasi perubahan tahapan secara berurutan, mencatat **history otomatis** setiap perubahan status, dan menyediakan **halaman publik** untuk transparansi riwayat yang ditandai publik.
+| Poin | Implementasi |
+|------|----------------|
+| **Data perkara & tahapan** | CRUD perkara, enum tahapan berurutan, validasi transisi di backend |
+| **History otomatis** | Setiap registrasi dan perubahan status menulis `case_status_histories` (transaction, append-only) |
+| **Monitoring internal** | Satu halaman **`/cases`**: tabel, ubah tahapan inline, panel riwayat di bawah |
+| **Transparansi publik** | `GET /public/cases/{nomor}/history` — hanya entri `is_public = true`, tanpa login |
+| **Auth & peran** | Fortify + peran `admin` / `staff` / `viewer` (policy perkara) |
+
+## Ringkasan alur pengguna
+
+Setelah login, pengguna diarahkan ke **Kelola Perkara** (`/cases`). Di halaman yang sama:
+
+1. Lihat ringkasan (total / dalam proses / selesai), cari dan filter tahapan.
+2. Klik baris perkara untuk memilih; timeline riwayat tampil di panel bawah.
+3. Ubah tahapan lewat **dropdown tahap berikutnya + catatan wajib + Simpan** di kolom kanan tabel.
+4. Tambah perkara lewat **Tambah**; setelah simpan kembali ke daftar dengan perkara terpilih.
+5. Halaman publik demo tersedia dari link **History Publik** di sidebar.
+
+Rute `/dashboard` dan `/histories` diarahkan ke `/cases` agar navigasi mengikuti alur studi kasus yang disederhanakan.
 
 ## Tech stack
 
@@ -12,7 +30,7 @@ CaseFlow mengelola data perkara, memvalidasi perubahan tahapan secara berurutan,
 |--------|-----------|----------------|
 | Backend | Laravel | ^13.50 |
 | Runtime | PHP | ^8.5 |
-| Database | SQLite / MySQL 8 | SQLite dev, MySQL produksi |
+| Database | MySQL 8 (default) | Laragon / produksi; SQLite untuk `php artisan test` |
 | ORM | Eloquent | Laravel default |
 | Auth | Laravel Fortify | ^1.45 |
 | Frontend | React | ^19.2 |
@@ -26,12 +44,12 @@ CaseFlow mengelola data perkara, memvalidasi perubahan tahapan secara berurutan,
 
 ## Persyaratan sistem
 
-- PHP 8.5 atau lebih baru dengan ekstensi: `pdo`, `openssl`, `mbstring`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`
+- PHP 8.5+ dengan ekstensi: `pdo`, `openssl`, `mbstring`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`
 - Composer 2.x
 - Node.js LTS & npm
-- MySQL 8 (opsional; default development memakai SQLite)
+- MySQL 8 (disarankan; panduan Laragon di bawah)
 
-## Instalasi
+## Instalasi cepat
 
 ```bash
 composer install
@@ -39,9 +57,9 @@ cp .env.example .env   # jika belum ada
 php artisan key:generate
 ```
 
-### Konfigurasi `.env`
+### MySQL (default Laragon)
 
-**Default proyek: MySQL 8 (Laragon).** Lihat panduan lengkap: [docs/database/mysql-laragon.md](docs/database/mysql-laragon.md).
+Panduan detail: [docs/database/mysql-laragon.md](docs/database/mysql-laragon.md).
 
 ```env
 DB_CONNECTION=mysql
@@ -52,52 +70,23 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Buat database (Laragon, dari folder `bin\mysql\...\bin` jika `mysql` belum di PATH):
-
 ```bash
 mysql -u root -e "CREATE DATABASE IF NOT EXISTS laps_sjk_caseflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-```
-
-Alternatif SQLite:
-
-```env
-DB_CONNECTION=sqlite
-```
-
-### Database
-
-```bash
 php artisan migrate --seed
 ```
 
-Seeder `CaseFlowSeeder` membuat 2 akun demo dan 15 perkara beserta history.
+Seeder `CaseFlowSeeder`: akun demo + 15 perkara beserta history.
 
-### Menjalankan aplikasi
-
-Terminal 1:
-
-```bash
-php artisan serve
-```
-
-Terminal 2:
-
-```bash
-npm install
-npm run dev
-```
-
-Atau satu perintah (dari `composer.json`):
+### Menjalankan
 
 ```bash
 composer dev
 ```
 
-Build produksi:
+Atau terpisah: `php artisan serve` dan `npm run dev`. Build produksi: `npm run build`.
 
-```bash
-npm run build
-```
+- Beranda `/` → halaman login  
+- Setelah login → `/cases`
 
 ## Akun demo
 
@@ -106,98 +95,94 @@ npm run build
 | Administrator | admin@caseflow.test | password |
 | Staff | staff@caseflow.test | password |
 
+Contoh URL history publik (setelah seed):  
+`http://127.0.0.1:8000/public/cases/LAPS-2026-001/history`
+
 ## Alur tahapan perkara
 
-1. Registrasi  
-2. Mediasi  
-3. Adjudikasi  
-4. Keputusan  
-5. Selesai  
+1. Registrasi → 2. Mediasi → 3. Adjudikasi → 4. Keputusan → 5. Selesai
 
 ## Business rules perubahan status
 
-- Hanya transisi **berurutan**: Registrasi → Mediasi → Adjudikasi → Keputusan → Selesai.
-- Tidak boleh melompati tahap atau memilih status yang sama.
-- **Catatan wajib** diisi (validasi backend).
-- Setiap perubahan menulis satu baris di `case_status_histories` dalam **DB transaction**.
-- History bersifat **append-only** (tidak ada fitur edit/hapus untuk pengguna aplikasi).
-- Status **Selesai** tidak dapat diubah lagi oleh staff; aturan transisi juga melarang perubahan dari Selesai.
-- Kolom `is_public` menentukan apakah entri tampil di halaman publik.
+- Hanya transisi **berurutan** (tidak boleh lompat atau status sama).
+- **Catatan wajib** (validasi `UpdateCaseStatusRequest`).
+- Satu baris history per perubahan, dalam **DB transaction** (`CaseStatusService`).
+- History **append-only**; dari **Selesai** tidak dapat diubah lagi.
+- `is_public` mengontrol tampilan di halaman publik.
 
-Logika transisi terpusat di enum `App\Enums\CaseStatus` dan `App\Services\CaseStatusService`.
+Logika: `App\Enums\CaseStatus`, `App\Services\CaseStatusService`.
 
-## Struktur database
+## Struktur database (ringkas)
 
-### `users`
-
-Kolom tambahan: `role` (`admin`, `staff`, `viewer`).
-
-### `cases`
-
-- `case_number` (unik), `title`, `parties`, `current_status`, `registered_at`, `created_by`, timestamps
-
-### `case_status_histories`
-
-- `case_id`, `old_status`, `new_status`, `notes`, `is_public`, `changed_by`, `created_at`
-
-Relasi: `LegalCase` → `statusHistories`, `creator`; `CaseStatusHistory` → `legalCase`, `changedBy`.
+- **`users`**: `role` (`admin`, `staff`, `viewer`)
+- **`cases`**: `case_number`, `title`, `parties`, `current_status`, `registered_at`, `created_by`, …
+- **`case_status_histories`**: `old_status`, `new_status`, `notes`, `is_public`, `changed_by`, …
 
 ## Endpoint utama
 
 | Method | URI | Keterangan |
 |--------|-----|------------|
-| GET | `/dashboard` | Dashboard statistik |
-| GET | `/cases` | Daftar perkara |
-| GET | `/cases/create` | Form tambah |
-| POST | `/cases` | Simpan perkara + history registrasi |
-| GET | `/cases/{case}` | Detail + timeline |
-| GET | `/cases/{case}/edit` | Form edit |
-| PUT/PATCH | `/cases/{case}` | Update data perkara |
+| GET | `/` | Redirect ke `/login` |
+| GET | `/cases` | **Halaman utama** — daftar, inline status, riwayat terpilih |
+| GET | `/cases/create` | Form tambah perkara |
+| POST | `/cases` | Simpan + history registrasi |
+| GET | `/cases/{case}` | Detail (opsional; alur utama di `/cases`) |
 | PATCH | `/cases/{case}/status` | Ubah tahapan + history |
-| GET | `/histories` | Monitoring seluruh history |
-| GET | `/public/cases/{caseNumber}/history` | Riwayat publik (tanpa login, throttle 60/menit) |
+| GET | `/dashboard`, `/histories` | Redirect ke `/cases` |
+| GET | `/public/cases/{caseNumber}/history` | Riwayat publik (throttle 60/menit) |
 
 Autentikasi internal: Fortify (`/login`, dll.).
 
-## Menjalankan automated test
+## Automated test
 
 ```bash
 php artisan test
 ```
 
-Tes bisnis CaseFlow: `tests/Feature/CaseFlowTest.php` (16 skenario).
+- `tests/Feature/CaseFlowTest.php` — aturan bisnis (16 skenario)
+- `tests/Feature/CaseHistoryIndexTest.php` — halaman tunggal, redirect histories, update dari index
 
-Hasil terakhir: **16/16 lulus** (CaseFlow), **58/58** seluruh suite setelah integrasi dashboard.
+**Hasil terakhir: 61/61 lulus.**
 
 ## Screenshot
 
-Letakkan capture aplikasi yang sedang berjalan di:
+Halaman Kelola Perkara (statistik, pencarian, tabel dengan form tahapan inline, panel riwayat):
 
-```text
-docs/screenshots/
-  dashboard.png
-  cases-list.png
-  case-detail.png
-  change-status.png
-  case-history.png
-  public-history.png
-```
+![Kelola Perkara](docs/screenshots/cases-list.png)
 
-*(Folder disiapkan; gambar diisi dari lingkungan lokal setelah `composer dev` berjalan.)*
+Form tambah perkara:
+
+![Tambah perkara](docs/screenshots/case-create.png)
+
+Ubah tahapan inline di tabel (dropdown + catatan + Simpan):
+
+![Ubah tahapan](docs/screenshots/change-status.png)
+
+Contoh panel riwayat pada perkara terpilih (satu halaman dengan tabel):
+
+![Riwayat tahapan](docs/screenshots/case-history.png)
+
+History publik (tanpa login):
+
+![History publik](docs/screenshots/public-history.png)
+
+File tambahan di folder yang sama: `dashboard.png`, `case-detail.png` (varian tangkapan layar yang sama untuk dokumentasi).
 
 ## Struktur project (ringkas)
 
 ```text
 app/
   Enums/CaseStatus.php, UserRole.php
-  Http/Controllers/   # Dashboard, LegalCase, CaseStatus, CaseHistory, Public
-  Http/Requests/      # Validasi form
+  Http/Controllers/   # LegalCase, CaseStatus, PublicCaseHistory, …
   Policies/LegalCasePolicy.php
   Services/CaseStatusService.php
-  Models/LegalCase.php, CaseStatusHistory.php
-resources/js/pages/   # dashboard, cases/*, histories, public/*
-database/migrations/  # users.role, cases, case_status_histories
-tests/Feature/CaseFlowTest.php
+  Support/ResolvesJsonResources.php
+resources/js/pages/cases/   # index (utama), create, show
+resources/js/components/    # case-inline-status-form, case-history-timeline, form-field
+database/migrations/
+tests/Feature/CaseFlowTest.php, CaseHistoryIndexTest.php
+docs/screenshots/
+docs/database/mysql-laragon.md
 ```
 
 ## Lisensi

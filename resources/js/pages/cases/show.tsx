@@ -100,7 +100,7 @@ export default function CasesShow({
                 <Card className="border-border/60 shadow-sm">
                     <CardHeader>
                         <CardTitle>
-                            CASE HISTORY – {legalCase.case_number}
+                            Riwayat Tahapan – {legalCase.case_number}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>

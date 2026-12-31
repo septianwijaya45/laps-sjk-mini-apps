@@ -134,8 +134,7 @@ export default function CasesCreate() {
 
 CasesCreate.layout = {
     breadcrumbs: [
-        { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Data Perkara', href: '/cases' },
+        { title: 'Kelola Perkara', href: '/cases' },
         { title: 'Tambah', href: '/cases/create' },
     ],
 };

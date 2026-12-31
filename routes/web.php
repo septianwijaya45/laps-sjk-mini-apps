@@ -1,8 +1,6 @@
 <?php
 
-use App\Http\Controllers\CaseHistoryController;
 use App\Http\Controllers\CaseStatusController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LegalCaseController;
 use App\Http\Controllers\PublicCaseHistoryController;
 use Illuminate\Support\Facades\Route;
@@ -14,12 +12,12 @@ Route::get('/public/cases/{caseNumber}/history', [PublicCaseHistoryController::c
     ->name('public.cases.history');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::redirect('dashboard', '/cases')->name('dashboard');
 
     Route::resource('cases', LegalCaseController::class)->parameters(['cases' => 'case']);
     Route::patch('cases/{case}/status', [CaseStatusController::class, 'update'])->name('cases.status.update');
 
-    Route::get('histories', [CaseHistoryController::class, 'index'])->name('histories.index');
+    Route::redirect('histories', '/cases')->name('histories.index');
 });
 
 require __DIR__.'/settings.php';

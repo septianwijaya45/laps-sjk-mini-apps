@@ -24,6 +24,7 @@ class LegalCaseController extends Controller
 
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->trim()->toString();
+        $selectedCaseId = $request->integer('selected_case') ?: null;
 
         $cases = LegalCase::query()
             ->with('creator')
@@ -38,12 +39,37 @@ class LegalCaseController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        if (! $selectedCaseId && $cases->isNotEmpty()) {
+            $selectedCaseId = $cases->first()->id;
+        }
+
+        $selectedCase = null;
+        $histories = [];
+
+        if ($selectedCaseId) {
+            $selected = LegalCase::query()
+                ->with(['creator', 'statusHistories.changedBy'])
+                ->find($selectedCaseId);
+
+            if ($selected) {
+                $selectedCase = (new LegalCaseSummaryResource($selected))->resolve();
+                $histories = $this->resolveResourceCollection(
+                    CaseStatusHistoryResource::collection($selected->statusHistories)
+                        ->additional(['internal' => true]),
+                );
+            }
+        }
+
         return Inertia::render('cases/index', [
             'cases' => LegalCaseSummaryResource::collection($cases),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
             ],
+            'selectedCaseId' => $selectedCaseId,
+            'selectedCase' => $selectedCase,
+            'histories' => $histories,
+            'stats' => $this->caseStats(),
             'statusOptions' => $this->statusOptions(),
             'can' => [
                 'create' => $request->user()->can('create', LegalCase::class),
@@ -78,7 +104,7 @@ class LegalCaseController extends Controller
         );
 
         return redirect()
-            ->route('cases.show', $case)
+            ->route('cases.index', ['selected_case' => $case->id])
             ->with('success', 'Perkara berhasil didaftarkan.');
     }
 
@@ -129,5 +155,17 @@ class LegalCaseController extends Controller
             fn (CaseStatus $status) => ['value' => $status->value, 'label' => $status->label()],
             CaseStatus::ordered(),
         );
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function caseStats(): array
+    {
+        return [
+            'total' => LegalCase::query()->count(),
+            'in_progress' => LegalCase::query()->where('current_status', '!=', CaseStatus::Selesai)->count(),
+            'completed' => LegalCase::query()->where('current_status', CaseStatus::Selesai)->count(),
+        ];
     }
 }

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ExternalLink, History, LayoutGrid, Scale } from 'lucide-react';
+import { ExternalLink, Scale } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,24 +13,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'Data Perkara',
+        title: 'Kelola Perkara',
         href: '/cases',
         icon: Scale,
-    },
-    {
-        title: 'Monitoring History',
-        href: '/histories',
-        icon: History,
     },
 ];
 
@@ -49,7 +38,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href="/cases" prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
