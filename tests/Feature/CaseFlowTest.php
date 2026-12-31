@@ -209,6 +209,40 @@ class CaseFlowTest extends TestCase
         $this->assertSame(1, $case->fresh()->statusHistories()->count());
     }
 
+    public function test_public_index_shows_search_form(): void
+    {
+        $response = $this->get(route('public.cases.index'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('public/case-search')
+            ->where('case_number', '')
+            ->where('not_found', false)
+        );
+    }
+
+    public function test_public_search_redirects_when_case_number_exists(): void
+    {
+        $admin = $this->admin();
+        $case = $this->createCase($admin);
+
+        $response = $this->get(route('public.cases.index', ['case_number' => $case->case_number]));
+
+        $response->assertRedirect(route('public.cases.history', ['caseNumber' => $case->case_number]));
+    }
+
+    public function test_public_search_shows_not_found_for_unknown_number(): void
+    {
+        $response = $this->get(route('public.cases.index', ['case_number' => 'LAPS-9999-404']));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('public/case-search')
+            ->where('case_number', 'LAPS-9999-404')
+            ->where('not_found', true)
+        );
+    }
+
     public function test_public_page_only_shows_public_histories(): void
     {
         $admin = $this->admin();

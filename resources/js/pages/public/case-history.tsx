@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { CaseHistoryTimeline } from '@/components/case-history-timeline';
+import { PublicCaseSearchForm } from '@/components/public-case-search-form';
+import { PublicPageShell } from '@/components/public-page-shell';
 import { StatusBadge } from '@/components/status-badge';
 import { formatDate } from '@/lib/date';
 import type { CaseStatusHistoryItem } from '@/types';
@@ -22,22 +24,21 @@ export default function PublicCaseHistory({
     return (
         <>
             <Head title={`Status Publik ${legalCase.case_number}`} />
-            <div className="min-h-screen bg-slate-50">
-                <header className="border-b bg-gradient-to-r from-blue-950 to-blue-900 text-white">
-                    <div className="mx-auto flex max-w-4xl flex-col gap-2 px-4 py-10">
-                        <p className="text-sm uppercase tracking-widest text-blue-100">
-                            LAPS SJK · CaseFlow
-                        </p>
-                        <h1 className="text-3xl font-bold">
-                            Riwayat Tahapan Perkara
-                        </h1>
-                        <p className="text-blue-100">
-                            Informasi publik transparansi penyelesaian sengketa
-                            sektor jasa keuangan.
-                        </p>
-                    </div>
-                </header>
-                <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+            <PublicPageShell
+                title="Riwayat Tahapan Perkara"
+                subtitle="Informasi publik transparansi penyelesaian sengketa sektor jasa keuangan."
+            >
+                    <section className="rounded-xl border bg-white p-6 shadow-sm">
+                        <h2 className="text-sm font-medium text-blue-950">
+                            Cari perkara lain
+                        </h2>
+                        <div className="mt-4">
+                            <PublicCaseSearchForm
+                                initialCaseNumber=""
+                                compact
+                            />
+                        </div>
+                    </section>
                     <section className="rounded-xl border bg-white p-6 shadow-sm">
                         <div className="flex flex-wrap items-center gap-3">
                             <h2 className="text-xl font-semibold text-blue-950">
@@ -65,12 +66,11 @@ export default function PublicCaseHistory({
                             showInternal={false}
                         />
                     </section>
-                    <p className="text-center text-xs text-muted-foreground">
-                        Halaman ini hanya menampilkan informasi yang
-                        ditandai publik. Tidak ada akses perubahan data.
-                    </p>
-                </main>
-            </div>
+                <p className="text-center text-xs text-muted-foreground">
+                    Halaman ini hanya menampilkan informasi yang
+                    ditandai publik. Tidak ada akses perubahan data.
+                </p>
+            </PublicPageShell>
         </>
     );
 }

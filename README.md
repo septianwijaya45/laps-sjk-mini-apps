@@ -9,7 +9,7 @@ Aplikasi manajemen perkara dan monitoring tahapan penyelesaian sengketa untuk st
 | **Data perkara & tahapan** | CRUD perkara, enum tahapan berurutan, validasi transisi di backend |
 | **History otomatis** | Setiap registrasi dan perubahan status menulis `case_status_histories` (transaction, append-only) |
 | **Monitoring internal** | Satu halaman **`/cases`**: tabel, ubah tahapan inline, panel riwayat di bawah |
-| **Transparansi publik** | `GET /public/cases/{nomor}/history` — hanya entri `is_public = true`, tanpa login |
+| **Transparansi publik** | `GET /public/cases` (cari nomor) → `…/{nomor}/history` — hanya entri `is_public = true`, tanpa login |
 | **Auth & peran** | Fortify + peran `admin` / `staff` / `viewer` (policy perkara) |
 
 ## Ringkasan alur pengguna
@@ -95,8 +95,7 @@ Atau terpisah: `php artisan serve` dan `npm run dev`. Build produksi: `npm run b
 | Administrator | admin@caseflow.test | password |
 | Staff | staff@caseflow.test | password |
 
-Contoh URL history publik (setelah seed):  
-`http://127.0.0.1:8000/public/cases/LAPS-2026-001/history`
+History publik (setelah seed): buka `http://127.0.0.1:8000/public/cases`, isi nomor `LAPS-2026-001`, atau langsung `http://127.0.0.1:8000/public/cases/LAPS-2026-001/history`
 
 ## Alur tahapan perkara
 
@@ -129,6 +128,7 @@ Logika: `App\Enums\CaseStatus`, `App\Services\CaseStatusService`.
 | GET | `/cases/{case}` | Detail (opsional; alur utama di `/cases`) |
 | PATCH | `/cases/{case}/status` | Ubah tahapan + history |
 | GET | `/dashboard`, `/histories` | Redirect ke `/cases` |
+| GET | `/public/cases` | Form cari nomor perkara (`?case_number=…` → redirect jika ada) |
 | GET | `/public/cases/{caseNumber}/history` | Riwayat publik (throttle 60/menit) |
 
 Autentikasi internal: Fortify (`/login`, dll.).
@@ -142,7 +142,7 @@ php artisan test
 - `tests/Feature/CaseFlowTest.php` — aturan bisnis (16 skenario)
 - `tests/Feature/CaseHistoryIndexTest.php` — halaman tunggal, redirect histories, update dari index
 
-**Hasil terakhir: 61/61 lulus.**
+**Hasil terakhir: 64/64 lulus.**
 
 ## Screenshot
 

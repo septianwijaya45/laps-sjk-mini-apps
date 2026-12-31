@@ -26,7 +26,7 @@ const mainNavItems: NavItem[] = [
 const footerNavItems: NavItem[] = [
     {
         title: 'History Publik (demo)',
-        href: '/public/cases/LAPS-2026-001/history',
+        href: '/public/cases',
         icon: ExternalLink,
     },
 ];
