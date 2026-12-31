@@ -1,9 +1,9 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
 export default function CasesCreate() {
@@ -11,77 +11,93 @@ export default function CasesCreate() {
         <>
             <Head title="Tambah Perkara" />
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-blue-950">
-                        Tambah Perkara
-                    </h1>
-                    <p className="text-muted-foreground">
-                        Registrasi perkara baru akan mencatat history awal
-                        secara otomatis.
-                    </p>
-                </div>
+                <PageHeader
+                    title="Tambah Perkara"
+                    description="Isi data registrasi perkara baru. Status awal otomatis Registrasi dan tercatat di history."
+                />
 
-                <Card>
-                    <CardHeader>
+                <Card className="border-border/60 shadow-sm">
+                    <CardHeader className="space-y-1">
                         <CardTitle>Form Perkara</CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                            Kolom bertanda{' '}
+                            <span className="text-destructive">*</span> wajib
+                            diisi.
+                        </p>
                     </CardHeader>
                     <CardContent>
                         <Form
                             action="/cases"
                             method="post"
-                            className="space-y-4"
+                            className="space-y-5"
                         >
                             {({ errors, processing }) => (
                                 <>
-                                    <motionField
+                                    <FormField
                                         id="case_number"
                                         label="Nomor Perkara"
+                                        hint="Format unik, contoh: LAPS-2026-016. Tidak boleh duplikat dengan perkara lain."
                                         error={errors.case_number}
+                                        required
                                     >
                                         <Input
                                             id="case_number"
                                             name="case_number"
-                                            placeholder="LAPS-2026-001"
+                                            placeholder="LAPS-2026-016"
+                                            autoComplete="off"
                                             required
                                         />
-                                    </motionField>
-                                    <motionField
+                                    </FormField>
+
+                                    <FormField
                                         id="title"
                                         label="Judul Perkara"
+                                        hint="Ringkas menggambarkan jenis sengketa, misalnya Sengketa Investasi atau Sengketa Perbankan."
                                         error={errors.title}
+                                        required
                                     >
                                         <Input
                                             id="title"
                                             name="title"
+                                            placeholder="Sengketa Investasi"
                                             required
                                         />
-                                    </motionField>
-                                    <motionField
+                                    </FormField>
+
+                                    <FormField
                                         id="parties"
                                         label="Para Pihak"
+                                        hint="Sebutkan pihak yang bersengketa, misalnya: PT ABC vs Budi Santoso."
                                         error={errors.parties}
+                                        required
                                     >
                                         <Textarea
                                             id="parties"
                                             name="parties"
                                             rows={3}
+                                            placeholder="PT ABC vs Budi Santoso"
                                             required
                                         />
-                                    </motionField>
-                                    <motionField
+                                    </FormField>
+
+                                    <FormField
                                         id="registration_notes"
-                                        label="Catatan Registrasi (opsional)"
+                                        label="Catatan Registrasi"
+                                        hint="Opsional. Akan disimpan di history pertama (registrasi). Kosongkan untuk catatan standar sistem."
                                         error={errors.registration_notes}
                                     >
                                         <Textarea
                                             id="registration_notes"
                                             name="registration_notes"
                                             rows={2}
+                                            placeholder="Registrasi perkara berhasil dilakukan."
                                         />
-                                    </motionField>
-                                    <motionField
+                                    </FormField>
+
+                                    <FormField
                                         id="registered_at"
-                                        label="Tanggal Registrasi (opsional)"
+                                        label="Tanggal Registrasi"
+                                        hint="Opsional. Jika dikosongkan, sistem memakai tanggal hari ini."
                                         error={errors.registered_at}
                                     >
                                         <Input
@@ -89,14 +105,14 @@ export default function CasesCreate() {
                                             name="registered_at"
                                             type="date"
                                         />
-                                    </motionField>
-                                    <div className="flex gap-2 pt-2">
+                                    </FormField>
+
+                                    <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="bg-blue-900 hover:bg-blue-950"
                                         >
-                                            Simpan
+                                            Simpan Perkara
                                         </Button>
                                         <Button
                                             type="button"
@@ -113,26 +129,6 @@ export default function CasesCreate() {
                 </Card>
             </div>
         </>
-    );
-}
-
-function motionField({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 

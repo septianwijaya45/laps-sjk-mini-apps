@@ -1,51 +1,65 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { LegalCaseSummary } from '@/types';
 
-export default function CasesEdit({ legalCase }: { legalCase: LegalCaseSummary }) {
+export default function CasesEdit({
+    legalCase,
+}: {
+    legalCase: LegalCaseSummary;
+}) {
     return (
         <>
             <Head title={`Edit ${legalCase.case_number}`} />
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
-                <motionTitle number={legalCase.case_number} />
+                <PageHeader
+                    title="Edit Perkara"
+                    description={legalCase.case_number}
+                />
 
-                <Card>
+                <Card className="border-border/60 shadow-sm">
                     <CardHeader>
-                        <CardTitle>Edit Data Perkara</CardTitle>
+                        <CardTitle>Data Perkara</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <Form
                             action={`/cases/${legalCase.id}`}
                             method="put"
-                            className="space-y-4"
+                            className="space-y-5"
                         >
                             {({ errors, processing }) => (
                                 <>
-                                    <Field
+                                    <FormField
                                         label="Nomor Perkara"
+                                        hint="Nomor unik perkara; tidak mengubah tahapan atau history."
                                         error={errors.case_number}
+                                        required
                                     >
                                         <Input
                                             name="case_number"
                                             defaultValue={legalCase.case_number}
                                             required
                                         />
-                                    </Field>
-                                    <Field label="Judul" error={errors.title}>
+                                    </FormField>
+                                    <FormField
+                                        label="Judul Perkara"
+                                        error={errors.title}
+                                        required
+                                    >
                                         <Input
                                             name="title"
                                             defaultValue={legalCase.title}
                                             required
                                         />
-                                    </Field>
-                                    <Field
+                                    </FormField>
+                                    <FormField
                                         label="Para Pihak"
                                         error={errors.parties}
+                                        required
                                     >
                                         <Textarea
                                             name="parties"
@@ -53,19 +67,15 @@ export default function CasesEdit({ legalCase }: { legalCase: LegalCaseSummary }
                                             rows={3}
                                             required
                                         />
-                                    </Field>
-                                    <div className="flex gap-2 pt-2">
+                                    </FormField>
+                                    <div className="flex gap-2 border-t border-border/60 pt-4">
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="bg-blue-900 hover:bg-blue-950"
                                         >
-                                            Simpan
+                                            Simpan Perubahan
                                         </Button>
-                                        <Button
-                                            variant="outline"
-                                            asChild
-                                        >
+                                        <Button variant="outline" asChild>
                                             <Link
                                                 href={`/cases/${legalCase.id}`}
                                             >
@@ -80,33 +90,6 @@ export default function CasesEdit({ legalCase }: { legalCase: LegalCaseSummary }
                 </Card>
             </div>
         </>
-    );
-}
-
-function motionTitle({ number }: { number: string }) {
-    return (
-        <div>
-            <h1 className="text-2xl font-bold text-blue-950">Edit Perkara</h1>
-            <p className="text-muted-foreground">{number}</p>
-        </div>
-    );
-}
-
-function Field({
-    label,
-    error,
-    children,
-}: {
-    label: string;
-    error?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 
